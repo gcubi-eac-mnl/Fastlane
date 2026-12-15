@@ -3,7 +3,7 @@
 const quoteV = () => {
   rows = 1;
   return `<div class="hero"><h1>Get a quote in minutes.</h1><p>Enter your vehicle and up to five drivers. To try a sample driver, use license N01-23-000001 (Juan Dela Cruz, 1990-05-14).</p></div>
-<div class="card"><h2>Vehicle</h2><div class="g"><div><label>Make</label><input id="vm"></div><div><label>Model</label><input id="vo"></div><div><label>Year</label><input id="vy" type="number"></div><div><label>Market value (₱)</label><input id="vv" type="number"></div><div><label>Registered in</label><select id="vc"><option>Metro Manila</option><option>Outside Metro Manila</option></select></div><div><label>Vehicle type</label><select id="vt"><option>Private passenger</option><option>Commercial</option><option>Public utility</option></select></div><div><label>Unknown license numbers</label><select id="lm"><option value="auto">Auto-generate a background</option><option value="manual">Send to manual review</option></select></div><div><label>Coverage</label><select id="cv"><option>Comprehensive</option><option>Third-Party Liability</option></select></div></div>
+<div class="card"><h2>Vehicle</h2><div class="g"><div><label>Make</label><input id="vm"></div><div><label>Model</label><input id="vo"></div><div><label>Year</label><input id="vy" type="number"></div><div><label>Market value (₱)</label><input id="vv" type="text" inputmode="numeric" autocomplete="off" oninput="fmtMoney(this)"></div><div><label>Registered in</label><select id="vc"><option>Metro Manila</option><option>Outside Metro Manila</option></select></div><div><label>Vehicle type</label><select id="vt"><option>Private passenger</option><option>Commercial</option><option>Public utility</option></select></div><div><label>Unknown license numbers</label><select id="lm"><option value="auto">Auto-generate a background</option><option value="manual">Send to manual review</option></select></div><div><label>Coverage</label><select id="cv"><option>Comprehensive</option><option>Third-Party Liability</option></select></div></div>
 <h2 style="margin-top:1rem">Drivers</h2><div id="drvs">${drvRow(0)}</div><button class="btn line sm" onclick="addDrv()">Add driver</button><div id="qerr"></div><button class="btn gold" onclick="getQuote()">Get quote</button></div><div id="qres"></div>`;
 };
 
@@ -21,7 +21,7 @@ function getQuote() {
     make: $('#vm').value.trim(),
     model: $('#vo').value.trim(),
     year: +$('#vy').value,
-    value: +$('#vv').value,
+    value: +$('#vv').value.replace(/,/g, ''),
     city: $('#vc').value,
     cover: $('#cv').value,
     manual: $('#lm').value === 'manual',
@@ -83,6 +83,7 @@ function applyNow() {
     quote: lastQuote,
     status: 'Draft',
     docs: {},
+    docv: 2 /* front and back uploads, see reqDocs() */,
     created: now(),
     resub: false,
     notes: '',
@@ -90,4 +91,15 @@ function applyNow() {
   db.apps.push(a);
   log('Started application ' + a.id);
   go('apps');
+}
+
+/* Adds thousands commas as you type, so 1500000 shows as 1,500,000. The caret stays next to the digit you just typed. */
+function fmtMoney(el) {
+  const digitsBefore = el.value.slice(0, el.selectionStart).replace(/\D/g, '').length,
+    digits = el.value.replace(/\D/g, '');
+  el.value = digits ? Number(digits).toLocaleString('en-US') : '';
+  let pos = 0,
+    seen = 0;
+  while (pos < el.value.length && seen < digitsBefore) if (/\d/.test(el.value[pos++])) seen++;
+  el.setSelectionRange(pos, pos);
 }
