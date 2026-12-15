@@ -14,6 +14,7 @@ function draw() {
       (authView === 'home' ? homeV() + siteFooter() : `<main>${authBody()}</main>`);
     return;
   }
+  saveSession(false); /* remember the current screen, without counting as activity */
   const body = VIEWS[tab]();
   const unread = db.notifs.filter((n) => n.to === me.email && !n.read).length;
   const nb = NAV[me.role]

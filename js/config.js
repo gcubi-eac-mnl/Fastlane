@@ -14,7 +14,10 @@ const STAGES = [
 ];
 
 /* Shown at the bottom of the site, so you can tell which version is live. Change it with each update. */
-const APP_VERSION = '2026-12-15-a';
+const APP_VERSION = '2026-12-15-b';
+
+/* Where the signed-in session note is kept for this browser tab (see auth.js) */
+const SESSION_KEY = 'fastlane_session';
 
 const IDLE_MS = 30 * 60 * 1000; /* NFR-011: auto logout after 30 minutes without activity */
 

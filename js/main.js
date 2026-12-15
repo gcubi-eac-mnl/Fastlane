@@ -20,7 +20,10 @@ const VIEWS = {
 };
 
 boot()
-  .then(() => (location.hash.startsWith('#pay=') ? standalone() : draw()))
+  .then(() => {
+    restoreSession();
+    location.hash.startsWith('#pay=') ? standalone() : draw();
+  })
   .catch((e) => {
     document.getElementById('root').innerHTML =
       '<div class="card" style="max-width:580px;margin:3rem auto"><h2>FastLane could not start</h2><p>' +
