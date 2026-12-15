@@ -62,6 +62,9 @@ Not protected (prototype limits):
 - Real per-user security would need Supabase Auth and per-role database rules, and moving the LTO lookup and pricing to the server.
 - Use fictitious data only, and never reuse a real password.
 
+## Required documents
+Each upload is its own document: Official Receipt (OR), Certificate of Registration (CR), the applicant's government ID (front and back), and the license of every named driver (front and back). They are defined in `reqDocs()` in `js/rules.js`. Each file is checked, previewed, accepted or rejected on its own, and a customer re-uploads only the file that was rejected. Applications started before this change keep their old single-upload list.
+
 ## Public site and accounts
 - **Landing page** (`homeV()` in `js/views/layout.js`): hero, benefits, coverage, how it works, FAQ and footer. Login and registration are separate screens opened from its buttons.
 - **Account** tab (every role): change your own password.

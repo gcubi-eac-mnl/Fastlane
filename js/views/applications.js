@@ -7,19 +7,25 @@ function appsV() {
   return mine
     .map((a) => {
       const q = a.quote,
-        docs = reqDocs(q),
+        docs = docList(a),
+        got = docs.filter(([k]) => a.docs[k]).length,
         all = docs.every(([k]) => a.docs[k]?.state === 'Accepted'),
         editable = ['Draft', 'On Hold'].includes(a.status);
       return `<div class="card"><h2>${a.id} ${BADGE(a.status)}</h2><p class="muted">${esc(q.make)} ${esc(q.model)} ${q.year}, ${peso(q.total)} per year</p>
     ${a.status === 'Declined' ? `<p>Declined: ${esc(a.notes)}</p>` : ''}
     ${
       editable
-        ? `<h3>Required documents</h3>${docs
-            .map(([k, l]) => {
-              const d = a.docs[k];
-              return `<div class="row" style="margin-bottom:.4rem"><div style="flex:1;min-width:200px"><b>${esc(l)}</b> ${d ? BADGE(d.state) : '<span class="b">Needed</span>'}${d?.reason ? `<div class="muted">${esc(d.reason)}</div>` : ''}${d ? `<div class="muted">${esc(d.name)} <button class="btn line sm" onclick="viewDoc('${a.id}','${k}')">View</button></div>` : ''}</div>${!d || d.state !== 'Accepted' || a.status === 'Draft' ? `<input type="file" style="width:auto" aria-label="Upload ${esc(l)}" accept=".jpg,.jpeg,.png,.pdf" onchange="upload('${a.id}','${k}',this.files[0])">` : ''}</div>`;
-            })
-            .join('')}
+        ? `<h3>Required documents <span class="muted">(${got} of ${docs.length} uploaded)</span></h3>
+        <p class="muted">Take a clear photo or scan of the whole page. JPG, PNG or PDF, up to 5 MB each. Front and back are separate uploads.</p>${docs
+          .map(([k, l, g, short], n) => {
+            const d = a.docs[k],
+              head =
+                n === 0 || docs[n - 1][2] !== g
+                  ? `<h4 style="margin:.9rem 0 .3rem">${esc(g)}</h4>`
+                  : '';
+            return `${head}<div class="docrow"><div style="flex:1;min-width:200px"><b>${esc(short)}</b> ${d ? BADGE(d.state) : '<span class="b">Needed</span>'}${d?.reason ? `<div class="muted">${esc(d.reason)}</div>` : ''}${d ? `<div class="muted">${esc(d.name)} <button class="btn line sm" onclick="viewDoc('${a.id}','${k}')">View</button></div>` : ''}</div>${!d || d.state !== 'Accepted' || a.status === 'Draft' ? `<input type="file" aria-label="Upload ${esc(l)}" accept=".jpg,.jpeg,.png,.pdf" onchange="upload('${a.id}','${k}',this.files[0])">` : ''}</div>`;
+          })
+          .join('')}
     <button class="btn gold" ${all ? '' : 'disabled'} onclick="submitApp('${a.id}')">${a.status === 'On Hold' ? 'Resubmit application' : 'Submit application'}</button>${all ? '' : '<span class="muted">Every document must pass the checks first.</span>'}`
         : ''
     }

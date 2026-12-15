@@ -28,8 +28,8 @@ function reviewV(a) {
     })
     .join('')}</table></div>
 ${a.status === 'Exception' ? `<label for="rm">Remarks (kept with the application)</label><textarea id="rm" rows="2">${esc(a.remarks || '')}</textarea><button class="btn gold" onclick="resolveEx('${a.id}')">Confirm driver records</button><button class="btn line" onclick="correctEx('${a.id}')">Correct to LTO data</button><button class="btn line" onclick="rejectEx('${a.id}')">Reject driver records</button>` : ''}${a.remarks ? `<p class="muted">Remarks: ${esc(a.remarks)}</p>` : ''}
-<h3>Documents <span class="muted">(${reqDocs(q).filter(([k]) => a.docs[k]?.checked).length} of ${reqDocs(q).length} checked)</span></h3><button class="btn line sm" onclick="acceptAll('${a.id}')">Accept all remaining</button>${reqDocs(
-    q,
+<h3>Documents <span class="muted">(${docList(a).filter(([k]) => a.docs[k]?.checked).length} of ${docList(a).length} checked)</span></h3><button class="btn line sm" onclick="acceptAll('${a.id}')">Accept all remaining</button>${docList(
+    a,
   )
     .map(([k, l]) => {
       const d = a.docs[k],
@@ -82,7 +82,7 @@ function decide(id, s) {
     if (a.status === 'Exception') return toast('Confirm the driver records before approving.');
     if (Object.values(a.docs).some((d) => d.state !== 'Accepted'))
       return toast('A rejected document is still open.');
-    const todo = reqDocs(a.quote).filter(([k]) => !a.docs[k]?.checked).length;
+    const todo = docList(a).filter(([k]) => !a.docs[k]?.checked).length;
     if (todo)
       return toast(`${todo} document(s) still need to be accepted. Use Accept on each one.`);
     db.policies.push({
@@ -170,7 +170,7 @@ function acceptDoc(id, k) {
 function acceptAll(id) {
   const a = db.apps.find((x) => x.id === id);
   let n = 0;
-  reqDocs(a.quote).forEach(([k]) => {
+  docList(a).forEach(([k]) => {
     const d = a.docs[k];
     if (d && d.state === 'Accepted' && !d.checked) {
       d.checked = true;

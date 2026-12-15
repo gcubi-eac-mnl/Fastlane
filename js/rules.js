@@ -80,11 +80,38 @@ function calc(f) {
   };
 }
 
+/* Required documents. Every upload is its own document, so each one is quality-checked, previewed and
+   accepted or rejected on its own, and a customer re-uploads only the file that was rejected.
+   Each entry is [key, full label, group heading, short label]. */
 const reqDocs = (q) => [
-  ['or', 'Vehicle OR/CR'],
-  ['id', 'Government ID of applicant'],
-  ...q.ds.map((d, i) => ['lic' + i, 'Driver license: ' + d.n]),
+  ['or', 'Official Receipt (OR)', 'Vehicle documents', 'Official Receipt (OR)'],
+  [
+    'cr',
+    'Certificate of Registration (CR)',
+    'Vehicle documents',
+    'Certificate of Registration (CR)',
+  ],
+  ['id_front', 'Government ID, front', 'Government ID of the applicant', 'Front'],
+  ['id_back', 'Government ID, back', 'Government ID of the applicant', 'Back'],
+  ...q.ds.flatMap((d, i) => [
+    [`lic${i}_front`, `Driver license, front: ${d.n}`, `Driver license: ${d.n}`, 'Front'],
+    [`lic${i}_back`, `Driver license, back: ${d.n}`, `Driver license: ${d.n}`, 'Back'],
+  ]),
 ];
+
+/* Applications started before front/back uploads existed keep the single-upload list they were made with. */
+const legacyDocs = (q) => [
+  ['or', 'Vehicle OR/CR', 'Documents', 'Vehicle OR/CR'],
+  ['id', 'Government ID of applicant', 'Documents', 'Government ID of applicant'],
+  ...q.ds.map((d, i) => [
+    'lic' + i,
+    'Driver license: ' + d.n,
+    'Documents',
+    'Driver license: ' + d.n,
+  ]),
+];
+
+const docList = (a) => (a.docv === 2 ? reqDocs(a.quote) : legacyDocs(a.quote));
 
 async function checkFile(f) {
   if (!/^(image\/(jpeg|png)|application\/pdf)$/.test(f.type))

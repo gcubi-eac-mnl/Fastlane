@@ -85,7 +85,7 @@ function homeV() {
 <section class="sec alt" id="how"><div class="in"><h2>How it works</h2><p class="sub">From quote to coverage without leaving your couch.</p>
 <ol class="steps">
   <li><h3>Get a quote</h3><p>Enter your vehicle and up to five drivers. See the price for each driver.</p></li>
-  <li><h3>Upload documents</h3><p>Add your OR/CR, license and ID. Blurry or low-resolution files are caught right away.</p></li>
+  <li><h3>Upload documents</h3><p>Add photos of your OR and CR, your ID, and each driver's license, front and back. Blurry or low-resolution files are caught right away.</p></li>
   <li><h3>Pay online</h3><p>After approval, pay by GCash, Maya, card or bank transfer. Coverage starts once payment is confirmed.</p></li>
   <li><h3>Claim with confidence</h3><p>File online, follow seven clear stages, and accept your settlement offer on screen.</p></li>
 </ol></div></section>
