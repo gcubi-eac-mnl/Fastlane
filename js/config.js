@@ -14,7 +14,7 @@ const STAGES = [
 ];
 
 /* Shown at the bottom of the site, so you can tell which version is live. Change it with each update. */
-const APP_VERSION = '2026-12-15-b';
+const APP_VERSION = '2026-12-15-c';
 
 /* Where the signed-in session note is kept for this browser tab (see auth.js) */
 const SESSION_KEY = 'fastlane_session';
