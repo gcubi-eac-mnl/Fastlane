@@ -8,7 +8,7 @@ const quoteV = () => {
 };
 
 function drvRow(i) {
-  return `<div class="drv"><div><label>Driver ${i + 1} name${i ? '' : ' (primary)'}</label><input class="dn"></div><div><label>Birthdate</label><input class="dd" type="date"></div><div><label>License no.</label><input class="dl" placeholder="N01-23-000001"></div>${i ? `<button class="btn line sm" onclick="rows--;this.parentNode.remove()">Remove</button>` : '<span></span>'}</div>`;
+  return `<div class="drv"><div><label>Driver ${i + 1} name${i ? '' : ' (primary)'}</label><input class="dn"></div><div><label>Birthdate</label><input class="dd" type="date"></div><div><label>License no. (e.g. N01-23-456789)</label><input class="dl" placeholder="N01-23-000001"></div>${i ? `<button class="btn line sm" onclick="rows--;this.parentNode.remove()">Remove</button>` : '<span></span>'}</div>`;
 }
 
 function addDrv() {
