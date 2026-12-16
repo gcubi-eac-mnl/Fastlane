@@ -13,9 +13,10 @@ function uwqV() {
         (a, b) =>
           (b.status === 'Resubmitted') - (a.status === 'Resubmitted') ||
           new Date(a.q) - new Date(b.q),
-      );
-  return `<div class="card"><h2>Application queue</h2><label for="uf">Status filter</label><select id="uf" style="width:auto" onchange="draw();$('#uf').value=this.value"><option>All</option>${['New', 'Exception', 'On Hold', 'Resubmitted'].map((s) => `<option ${s === f ? 'selected' : ''}>${s}</option>`).join('')}</select>
-  <div class="wrap"><table><tr><th>Ref</th><th>Vehicle</th><th>Drivers</th><th>Status</th><th>Submitted</th><th></th></tr>${L.map((a) => `<tr><td>${a.id}</td><td>${esc(a.quote.make)} ${esc(a.quote.model)}</td><td>${a.quote.ds.length}</td><td>${BADGE(a.status)}</td><td>${when(a.q)}</td><td><button class="btn sm" onclick="uwOpen='${a.id}';draw()">Review</button></td></tr>`).join('') || '<tr><td colspan="6">The queue is empty.</td></tr>'}</table></div></div>`;
+      ),
+    pg = paged('uwq', L, 25);
+  return `<div class="card"><h2>Application queue</h2>${pg.bar}<label for="uf">Status filter</label><select id="uf" style="width:auto" onchange="pgReset();draw();$('#uf').value=this.value"><option>All</option>${['New', 'Exception', 'On Hold', 'Resubmitted'].map((s) => `<option ${s === f ? 'selected' : ''}>${s}</option>`).join('')}</select>
+  <div class="wrap"><table><tr><th>Ref</th><th>Vehicle</th><th>Drivers</th><th>Status</th><th>Submitted</th><th></th></tr>${pg.items.map((a) => `<tr><td>${a.id}</td><td>${esc(a.quote.make)} ${esc(a.quote.model)}</td><td>${a.quote.ds.length}</td><td>${BADGE(a.status)}</td><td>${when(a.q)}</td><td><button class="btn sm" onclick="uwOpen='${a.id}';draw()">Review</button></td></tr>`).join('') || '<tr><td colspan="6">The queue is empty.</td></tr>'}</table></div>${pg.bar}</div>`;
 }
 
 function reviewV(a) {

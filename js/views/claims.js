@@ -95,6 +95,7 @@ function adv(id) {
 }
 
 function cqV() {
-  const L = db.claims.filter((c) => c.officer === me.name).reverse();
-  return `<div class="card"><h2>My claims</h2><p class="muted">Claims turn red when a stage passes its timer: 24 hours to acknowledge, 72 hours for later stages.</p></div>${L.map(claimCard).join('') || '<div class="card">No claims assigned.</div>'}`;
+  const pg = paged('cq', db.claims.filter((c) => c.officer === me.name).reverse(), 20),
+    L = pg.items;
+  return `<div class="card"><h2>My claims</h2>${pg.bar}<p class="muted">Claims turn red when a stage passes its timer: 24 hours to acknowledge, 72 hours for later stages.</p></div>${L.map(claimCard).join('') || '<div class="card">No claims assigned.</div>'}${pg.bar}`;
 }

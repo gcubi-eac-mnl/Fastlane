@@ -2,7 +2,8 @@
 
 function profV() {
   const s = ($('#ps')?.value || '').toLowerCase();
-  let out = '';
+  let out = '',
+    bar = '';
   if (s) {
     const as = db.apps.filter((a) =>
         (a.id + a.owner + a.quote.ds.map((d) => d.n).join()).toLowerCase().includes(s),
@@ -20,8 +21,10 @@ function profV() {
             ),
         ),
       ];
+    const pg = paged('prof', owners, 10);
+    bar = pg.bar;
     out =
-      owners
+      pg.items
         .map(
           (o, i) =>
             `<div class="card">${custHead(o, i)}<b>Applications</b><br>${
@@ -32,7 +35,7 @@ function profV() {
             }<br><b>Policies</b><br>${
               db.policies
                 .filter((p) => p.owner === o)
-                .map((p) => `${p.no} ${BADGE(p.status)} ${peso(p.total)}`)
+                .map((p) => polRow(p))
                 .join('<br>') || 'None'
             }<br><b>Payments</b><br>${
               db.payments
@@ -53,7 +56,7 @@ function profV() {
         )
         .join('') || '<div class="card">No match found.</div>';
   }
-  return `<div class="card"><h2>Customer profiles</h2><label for="ps">Search by name, email or reference number</label><div class="row"><input id="ps" style="max-width:380px" value="${esc(s)}" onkeydown="if(event.key==='Enter')draw()"><button class="btn" onclick="draw()">Search</button></div></div>${me.role === 'Administrator' ? custAddCard() : ''}${out}`;
+  return `<div class="card"><h2>Customer profiles</h2><label for="ps">Search by name, email or reference number</label><div class="row"><input id="ps" style="max-width:380px" value="${esc(s)}" onkeydown="if(event.key==='Enter'){pgReset();draw()}"><button class="btn" onclick="pgReset();draw()">Search</button></div></div>${me.role === 'Administrator' ? custAddCard() : ''}${bar}${out}${bar}`;
 }
 
 function repV() {
@@ -149,11 +152,12 @@ function csv() {
   l.click();
 }
 
-const auditV = () =>
-  `<div class="card"><h2>Audit log</h2><div class="wrap"><table><tr><th>When</th><th>User</th><th>Action</th></tr>${db.audit
-    .slice(0, 200)
+const auditV = () => {
+  const pg = paged('audit', db.audit, 50);
+  return `<div class="card"><h2>Audit log</h2>${pg.bar}<div class="wrap"><table><tr><th>When</th><th>User</th><th>Action</th></tr>${pg.items
     .map((a) => `<tr><td>${when(a.t)}</td><td>${esc(a.u)}</td><td>${esc(a.a)}</td></tr>`)
-    .join('')}</table></div></div>`;
+    .join('')}</table></div>${pg.bar}</div>`;
+};
 
 /* ---- Administrator: LTO records (add, edit, delete) ----
    The license number is what quotes and applications point to, so it cannot be changed once the record exists. */
@@ -166,11 +170,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 function ltoV() {
   const s = ($('#ls')?.value || '').trim().toLowerCase(),
     all = db.lto.filter((r) => !s || (r.l + ' ' + r.n).toLowerCase().includes(s)),
-    L = all.slice(0, 100);
+    pg = paged('lto', all, 25),
+    L = pg.items;
   return `${ltoForm()}<div class="card"><h2>LTO records (fictitious)</h2>
-  <div class="row"><div><label for="ls">Search by license number or name</label><input id="ls" value="${esc(s)}" style="max-width:340px" onkeydown="if(event.key==='Enter')draw()"></div><button class="btn" onclick="draw()">Search</button><button class="btn gold" onclick="ltoStart('*')">Add LTO record</button></div>
-  <p class="muted">Showing ${L.length} of ${all.length} records.${all.length > L.length ? ' Search to narrow the list.' : ''}</p>
-  <div class="wrap"><table><tr><th>License</th><th>Name</th><th>Birthdate</th><th>Status</th><th>Violations</th><th></th></tr>${L.map((r) => `<tr><td>${esc(r.l)}</td><td>${esc(r.n)}${r.gen ? ' <span class="muted">(auto-generated)</span>' : ''}</td><td>${esc(r.d)}</td><td>${BADGE(r.s === 'Valid' ? 'Verified' : r.s)}</td><td>${r.v.map((v) => `${esc(v.c)} (${v.sev}, ${v.dt})`).join('<br>') || 'None'}</td><td><button class="btn line sm" onclick="ltoStart('${esc(r.l)}')">Edit</button><button class="btn line sm" onclick="ltoDelete('${esc(r.l)}')">Delete</button></td></tr>`).join('') || '<tr><td colspan="6">No records match.</td></tr>'}</table></div></div>`;
+  <div class="row"><div><label for="ls">Search by license number or name</label><input id="ls" value="${esc(s)}" style="max-width:340px" onkeydown="if(event.key==='Enter'){pgReset();draw()}"></div><button class="btn" onclick="pgReset();draw()">Search</button><button class="btn gold" onclick="ltoStart('*')">Add LTO record</button></div>
+  ${pg.bar}
+  <div class="wrap"><table><tr><th>License</th><th>Name</th><th>Birthdate</th><th>Status</th><th>Violations</th><th></th></tr>${L.map((r) => `<tr><td>${esc(r.l)}</td><td>${esc(r.n)}${r.gen ? ' <span class="muted">(auto-generated)</span>' : ''}</td><td>${esc(r.d)}</td><td>${BADGE(r.s === 'Valid' ? 'Verified' : r.s)}</td><td>${r.v.map((v) => `${esc(v.c)} (${v.sev}, ${v.dt})`).join('<br>') || 'None'}</td><td><button class="btn line sm" onclick="ltoStart('${esc(r.l)}')">Edit</button><button class="btn line sm" onclick="ltoDelete('${esc(r.l)}')">Delete</button></td></tr>`).join('') || '<tr><td colspan="6">No records match.</td></tr>'}</table></div>${pg.bar}</div>`;
 }
 
 function ltoForm() {
@@ -271,10 +276,10 @@ function custHead(o, i) {
   const u = db.users.find((x) => x.email === o),
     admin = me.role === 'Administrator';
   if (admin && u && custEdit === o)
-    return `<h3>${esc(o)}</h3><div class="row"><div><label for="cn${i}">Full name</label><input id="cn${i}" value="${esc(u.name)}" style="min-width:260px"></div><button class="btn gold sm" onclick="custSave('${esc(o)}',${i})">Save</button><button class="btn line sm" onclick="custEdit=null;draw()">Cancel</button></div>`;
+    return `<h3>${esc(o)}</h3><div class="row"><div><label for="cn${i}">Full name</label><input id="cn${i}" value="${esc(u.name)}" style="min-width:260px"></div><div><label for="ce${i}">Email</label><input id="ce${i}" type="email" value="${esc(u.email)}" style="min-width:260px"></div><button class="btn gold sm" onclick="custSave('${esc(o)}',${i})">Save</button><button class="btn line sm" onclick="custEdit=null;draw()">Cancel</button></div>`;
   return `<h3>${u ? esc(u.name) + ' ' : ''}<span class="muted">${esc(o)}</span> ${u?.active === false ? '<span class="b bad">Deactivated</span>' : ''}</h3>${
     admin && u
-      ? `<div class="row" style="margin-bottom:.5rem"><button class="btn line sm" onclick="custEdit='${esc(o)}';draw()">Edit name</button><button class="btn line sm" onclick="adminResetPassword('${esc(o)}')">Reset password</button><button class="btn line sm" onclick="custToggle('${esc(o)}')">${u.active === false ? 'Activate' : 'Deactivate'}</button><button class="btn line sm" onclick="custDelete('${esc(o)}')">Delete</button></div>`
+      ? `<div class="row" style="margin-bottom:.5rem"><button class="btn line sm" onclick="custEdit='${esc(o)}';draw()">Edit name / email</button><button class="btn line sm" onclick="adminResetPassword('${esc(o)}')">Reset password</button><button class="btn line sm" onclick="custToggle('${esc(o)}')">${u.active === false ? 'Activate' : 'Deactivate'}</button><button class="btn line sm" onclick="custDelete('${esc(o)}')">Delete</button></div>`
       : ''
   }`;
 }
@@ -282,8 +287,15 @@ function custSave(email, i) {
   if (me.role !== 'Administrator') return;
   const n = $('#cn' + i).value.trim(),
     u = db.users.find((x) => x.email === email);
+  const e = $('#ce' + i).value.trim().toLowerCase();
   if (n.length < 2) return toast('Enter the full name.');
-  log(`Renamed customer ${email}: ${u.name} to ${n}`);
+  if (!validEmail(e)) return toast('Enter a valid email.');
+  if (e !== email) {
+    if (db.users.some((x) => x.email === e)) return toast('That email is already registered.');
+    log(`Changed customer email ${email} to ${e}`);
+    renameEmail(email, e);
+  }
+  log(`Renamed customer ${e}: ${u.name} to ${n}`);
   u.name = n;
   custEdit = null;
   save();
@@ -340,5 +352,55 @@ function addNote(owner, i) {
   if (!t) return;
   db.notes.unshift({ owner, by: me.name, text: t, t: now() });
   log('Added note on ' + owner);
+  draw();
+}
+
+
+/* ---- Administrator: policies (edit, cancel / reinstate, delete) ---- */
+let polEdit = null;
+function polRow(p) {
+  const admin = me.role === 'Administrator',
+    head = `${p.no} ${BADGE(p.status)} ${esc(p.vehicle)}, ${esc(p.cover)}, ${peso(p.total)}`;
+  if (!admin) return head;
+  if (polEdit === p.no)
+    return `<div class="row">${p.no}<input id="pe_v" aria-label="Vehicle" value="${esc(p.vehicle)}"><select id="pe_c" aria-label="Coverage">${['Comprehensive', 'Third-Party Liability'].map((c) => `<option ${c === p.cover ? 'selected' : ''}>${c}</option>`).join('')}</select><input id="pe_t" type="number" min="0" step="0.01" aria-label="Annual total" value="${p.total}"><button class="btn gold sm" onclick="polSave('${p.no}')">Save</button><button class="btn line sm" onclick="polEdit=null;draw()">Cancel</button></div>`;
+  return `${head} <button class="btn line sm" onclick="polEdit='${p.no}';draw()">Edit</button><button class="btn line sm" onclick="polCancel('${p.no}')">${p.status === 'Cancelled' ? 'Reinstate' : 'Cancel policy'}</button><button class="btn line sm" onclick="polDelete('${p.no}')">Delete</button>`;
+}
+function polSave(no) {
+  if (me.role !== 'Administrator') return;
+  const p = db.policies.find((x) => x.no === no),
+    v = $('#pe_v').value.trim(),
+    t = parseFloat($('#pe_t').value);
+  if (!v || !(t >= 0)) return toast('Enter the vehicle and a valid total.');
+  log(`Edited policy ${no}: ${p.vehicle}/${p.cover}/${p.total} to ${v}/${$('#pe_c').value}/${t}`);
+  Object.assign(p, { vehicle: v, cover: $('#pe_c').value, total: t });
+  polEdit = null;
+  save();
+  toast('Policy saved.');
+  draw();
+}
+function polCancel(no) {
+  if (me.role !== 'Administrator') return;
+  const p = db.policies.find((x) => x.no === no),
+    undo = p.status === 'Cancelled';
+  if (!confirm(`${undo ? 'Reinstate' : 'Cancel'} policy ${no}?`)) return;
+  if (undo) p.status = p.prevStatus || 'Active';
+  else {
+    p.prevStatus = p.status;
+    p.status = 'Cancelled';
+  }
+  log(`${undo ? 'Reinstated' : 'Cancelled'} policy ${no}`);
+  notify(p.owner, `Your policy ${no} was ${undo ? 'reinstated' : 'cancelled'}.`);
+  save();
+  draw();
+}
+function polDelete(no) {
+  if (me.role !== 'Administrator') return;
+  const n = db.payments.filter((x) => x.policy === no).length + db.claims.filter((x) => x.policy === no).length;
+  if (n) return toast(`Cannot delete: ${n} payment or claim record(s) use this policy. Cancel it instead.`);
+  if (!confirm(`Delete policy ${no}?`)) return;
+  db.policies.splice(db.policies.findIndex((x) => x.no === no), 1);
+  log('Deleted policy ' + no);
+  save();
   draw();
 }

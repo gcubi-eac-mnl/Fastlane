@@ -118,7 +118,7 @@ async function resetPassword() {
 function accountV() {
   return `<div class="card" style="max-width:460px"><h2>Account</h2><p class="muted">${esc(me.name)} (${esc(me.email)}), ${me.role}</p>
   ${me.mustChange ? '<p class="b warn" style="display:block">You are using a temporary password. Choose your own now.</p>' : ''}
-  ${me.role === 'Customer' ? `<h3>Your details</h3><label for="pf_n">Full name</label><input id="pf_n" value="${esc(me.name)}"><p class="muted">Your email (${esc(me.email)}) is your login and cannot be changed here.</p><button class="btn gold" onclick="saveProfile()">Save details</button>` : ''}
+  ${me.role === 'Customer' ? `<h3>Your details</h3><label for="pf_n">Full name</label><input id="pf_n" value="${esc(me.name)}"><label for="pf_e">Email (your login)</label><input id="pf_e" type="email" value="${esc(me.email)}"><label for="pf_pw">Current password (needed only to change email)</label><input id="pf_pw" type="password" autocomplete="current-password"><button class="btn gold" onclick="saveProfile()">Save details</button>` : ''}
   <h3>Change password</h3>
   <label for="cp0">Current password</label><input id="cp0" type="password" autocomplete="current-password">
   <label for="cp1">New password (8+ characters)</label><input id="cp1" type="password" autocomplete="new-password">
@@ -126,14 +126,34 @@ function accountV() {
   <button class="btn gold" onclick="changePassword()">Change password</button></div>`;
 }
 
-function saveProfile() {
+/* Move every record from one email to another, since records point to their owner by email. */
+function renameEmail(oldE, newE) {
+  const u = db.users.find((x) => x.email === oldE);
+  u.email = newE;
+  for (const c of ['quotes', 'apps', 'claims', 'notes', 'policies'])
+    (db[c] || []).forEach((r) => r.owner === oldE && (r.owner = newE));
+  (db.notifs || []).forEach((n) => n.to === oldE && (n.to = newE));
+  (db.audit || []).forEach((a) => a.u === oldE && (a.u = newE));
+  return u;
+}
+const validEmail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+
+async function saveProfile() {
   if (me.role !== 'Customer') return;
-  const n = $('#pf_n').value.trim();
+  const n = $('#pf_n').value.trim(),
+    e = $('#pf_e').value.trim().toLowerCase();
   if (n.length < 2) return toast('Enter your full name.');
-  const u = db.users.find((x) => x.email === me.email);
+  if (!validEmail(e)) return toast('Enter a valid email.');
+  let u = db.users.find((x) => x.email === me.email);
+  if (e !== me.email) {
+    if (!(await checkPw($('#pf_pw').value, u.pw))) return toast('Enter your current password to change your email.');
+    if (db.users.some((x) => x.email === e)) return toast('That email is already registered.');
+    const old = me.email;
+    log(`Changed own email from ${old} to ${e}`);
+    u = renameEmail(old, e);
+  } else log('Updated own details');
   u.name = n;
   me = u;
-  log('Updated own details');
   save();
   draw();
   toast('Details saved.');
