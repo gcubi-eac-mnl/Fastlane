@@ -72,4 +72,25 @@ const toast = (m) => {
 };
 
 const BADGE = (s) =>
-  `<span class="b ${/Active|Approved|Accepted|Verified/.test(s) ? 'ok' : /Declined|Rejected|Retake|Lapsed/.test(s) ? 'bad' : /Hold|Exception|Resubmitted/.test(s) ? 'warn' : ''}">${s}</span>`;
+  `<span class="b ${/Active|Approved|Accepted|Verified/.test(s) ? 'ok' : /Declined|Rejected|Retake|Lapsed|Cancelled/.test(s) ? 'bad' : /Hold|Exception|Resubmitted/.test(s) ? 'warn' : ''}">${s}</span>`;
+
+
+/* Paging for long lists: paged(key, rows, size) -> { items, bar }. Buttons call pgGo / pgReset, then draw(). */
+const PG = {};
+function paged(key, rows, size = 25) {
+  const n = Math.max(1, Math.ceil(rows.length / size)),
+    p = Math.min(Math.max(PG[key] || 0, 0), n - 1);
+  PG[key] = p;
+  return {
+    items: rows.slice(p * size, p * size + size),
+    bar:
+      rows.length > size
+        ? `<div class="row" style="margin:.6rem 0;align-items:center"><button class="btn line sm" ${p ? '' : 'disabled'} onclick="pgGo('${key}',-1)">Previous</button><span class="muted">Page ${p + 1} of ${n} (${rows.length} records)</span><button class="btn line sm" ${p < n - 1 ? '' : 'disabled'} onclick="pgGo('${key}',1)">Next</button></div>`
+        : '',
+  };
+}
+const pgGo = (k, d) => {
+  PG[k] = (PG[k] || 0) + d;
+  draw();
+};
+const pgReset = () => Object.keys(PG).forEach((k) => delete PG[k]);
