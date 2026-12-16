@@ -118,11 +118,25 @@ async function resetPassword() {
 function accountV() {
   return `<div class="card" style="max-width:460px"><h2>Account</h2><p class="muted">${esc(me.name)} (${esc(me.email)}), ${me.role}</p>
   ${me.mustChange ? '<p class="b warn" style="display:block">You are using a temporary password. Choose your own now.</p>' : ''}
+  ${me.role === 'Customer' ? `<h3>Your details</h3><label for="pf_n">Full name</label><input id="pf_n" value="${esc(me.name)}"><p class="muted">Your email (${esc(me.email)}) is your login and cannot be changed here.</p><button class="btn gold" onclick="saveProfile()">Save details</button>` : ''}
   <h3>Change password</h3>
   <label for="cp0">Current password</label><input id="cp0" type="password" autocomplete="current-password">
   <label for="cp1">New password (8+ characters)</label><input id="cp1" type="password" autocomplete="new-password">
   <label for="cp2">Confirm new password</label><input id="cp2" type="password" autocomplete="new-password">
   <button class="btn gold" onclick="changePassword()">Change password</button></div>`;
+}
+
+function saveProfile() {
+  if (me.role !== 'Customer') return;
+  const n = $('#pf_n').value.trim();
+  if (n.length < 2) return toast('Enter your full name.');
+  const u = db.users.find((x) => x.email === me.email);
+  u.name = n;
+  me = u;
+  log('Updated own details');
+  save();
+  draw();
+  toast('Details saved.');
 }
 
 async function changePassword() {
