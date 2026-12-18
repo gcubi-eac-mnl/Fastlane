@@ -27,6 +27,7 @@ Web portal for Confidently Fast (motor vehicle insurance): quote, driver verific
 | `js/views/payment.js` | QR, gateway and success pages | Payment flow |
 | `js/views/underwriting.js` | Underwriter queue and decisions | Underwriting |
 | `js/views/claims.js` | Claims for customers and officers | Claims |
+| `js/views/schedule.js` | Inspection calendar: customer and claims officer pick free days, officer confirms one | Scheduling rules, time slots, how far ahead to book |
 | `js/views/admin.js` | Profiles, report, audit log, LTO data | Reports |
 | `js/views/settings.js` | Admin: rates, loading rules, repair shops, rejection reasons, staff accounts | Admin features |
 | `js/views/policy.js` | Policy PDF download | Policy document wording |
@@ -61,6 +62,12 @@ Not protected (prototype limits):
 - Anyone who has the site's public key can still read and change records, including the stored password hashes and uploaded documents. Role-based access is enforced in the screens only, not in the database (see NFR-010 in the system proposal).
 - Real per-user security would need Supabase Auth and per-role database rules, and moving the LTO lookup and pricing to the server.
 - Use fictitious data only, and never reuse a real password.
+
+## Inspection scheduling
+When a claim is **Acknowledged**, the customer and the assigned claims officer each open the claim and tap the days they are free on a calendar (tomorrow up to 60 days ahead), then press **Save my days**. Days both picked turn green. The officer chooses one shared day and a time and presses **Confirm inspection**; the customer is notified. The claim can only move to **Inspection Scheduled** once a date is confirmed, and the officer can **Reschedule** to another shared day until the inspection is done. An officer cannot confirm two claims at the same day and time. Days and times are set at the top of `js/views/schedule.js`.
+
+## Underwriter queue
+The queue shows every application that is New, Exception, On Hold or Resubmitted, with a count per status. Resubmitted applications always come first. The rest are ordered **Newest first** (default) or **Oldest first** using the Order menu. It shows 25 per page.
 
 ## Required documents
 Each upload is its own document: Official Receipt (OR), Certificate of Registration (CR), the applicant's government ID (front and back), and the license of every named driver (front and back). They are defined in `reqDocs()` in `js/rules.js`. Each file is checked, previewed, accepted or rejected on its own, and a customer re-uploads only the file that was rejected. Applications started before this change keep their old single-upload list.

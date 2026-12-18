@@ -1,21 +1,25 @@
 /* Underwriter queue, review screen, document rejection, and approve / hold / decline (FR-028 to FR-031). */
 
+/* Queue view settings. They live here, not in the page, so they survive a refresh and leaving the tab. */
+const UW_STATUSES = ['New', 'Exception', 'On Hold', 'Resubmitted'];
+let uwFilter = 'All',
+  uwSort = 'newest';
+
 function uwqV() {
   if (uwOpen) return reviewV(db.apps.find((a) => a.id === uwOpen));
-  const f = $('#uf')?.value || 'All',
-    L = db.apps
-      .filter(
-        (a) =>
-          ['New', 'Exception', 'On Hold', 'Resubmitted'].includes(a.status) &&
-          (f === 'All' || a.status === f),
-      )
+  const all = db.apps.filter((a) => UW_STATUSES.includes(a.status)),
+    count = (s) => all.filter((a) => a.status === s).length,
+    dir = uwSort === 'oldest' ? 1 : -1,
+    /* Resubmitted applications always come first, then newest (or oldest) by submission time */
+    L = all
+      .filter((a) => uwFilter === 'All' || a.status === uwFilter)
       .sort(
         (a, b) =>
           (b.status === 'Resubmitted') - (a.status === 'Resubmitted') ||
-          new Date(a.q) - new Date(b.q),
+          dir * (new Date(a.q || a.submitted || 0) - new Date(b.q || b.submitted || 0)),
       ),
     pg = paged('uwq', L, 25);
-  return `<div class="card"><h2>Application queue</h2>${pg.bar}<label for="uf">Status filter</label><select id="uf" style="width:auto" onchange="pgReset();draw();$('#uf').value=this.value"><option>All</option>${['New', 'Exception', 'On Hold', 'Resubmitted'].map((s) => `<option ${s === f ? 'selected' : ''}>${s}</option>`).join('')}</select>
+  return `<div class="card"><h2>Application queue <span class="muted">(${all.length} waiting)</span></h2>${pg.bar}<div class="row"><div><label for="uf">Status filter</label><select id="uf" style="width:auto" onchange="uwFilter=this.value;pgReset();draw()"><option value="All">All (${all.length})</option>${UW_STATUSES.map((s) => `<option value="${s}" ${s === uwFilter ? 'selected' : ''}>${s} (${count(s)})</option>`).join('')}</select></div><div><label for="us">Order</label><select id="us" style="width:auto" onchange="uwSort=this.value;pgReset();draw()"><option value="newest" ${uwSort === 'newest' ? 'selected' : ''}>Newest first</option><option value="oldest" ${uwSort === 'oldest' ? 'selected' : ''}>Oldest first</option></select></div></div>
   <div class="wrap"><table><tr><th>Ref</th><th>Vehicle</th><th>Drivers</th><th>Status</th><th>Submitted</th><th></th></tr>${pg.items.map((a) => `<tr><td>${a.id}</td><td>${esc(a.quote.make)} ${esc(a.quote.model)}</td><td>${a.quote.ds.length}</td><td>${BADGE(a.status)}</td><td>${when(a.q)}</td><td><button class="btn sm" onclick="uwOpen='${a.id}';draw()">Review</button></td></tr>`).join('') || '<tr><td colspan="6">The queue is empty.</td></tr>'}</table></div>${pg.bar}</div>`;
 }
 

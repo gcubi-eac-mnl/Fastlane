@@ -11,12 +11,16 @@ function claimsV() {
   }</div>${mine.map(claimCard).join('')}`;
 }
 
+/* An Acknowledged claim cannot move to Inspection Scheduled until a date is confirmed (see schedule.js) */
+const needDate = (c) => c.stage === 1 && !c.sched?.date;
+
 function claimCard(c) {
   return `<div class="card"><h3>${c.id} <span class="muted">${c.policy}</span> ${c.flag ? `<span class="b warn">${c.flag}</span>` : ''} ${claimLate(c) ? '<span class="b bad">Overdue</span>' : ''}</h3>
 <div class="track">${STAGES.map((s, i) => `<span class="${i < c.stage ? 'd' : i === c.stage ? 'c' : ''}">${s}${c.hist[i] ? `<br>${when(c.hist[i])}` : ''}</span>`).join('')}</div>
-<p class="muted">Officer: ${esc(c.officer)}${c.shop ? ` | Repair shop: ${esc(c.shop)}` : ''}${c.est ? ` | Estimate ${peso(c.est)}` : ''}${c.inspect ? ' | Inspection required' : ''}</p>
+<p class="muted">Officer: ${esc(c.officer)}${c.shop ? ` | Repair shop: ${esc(c.shop)}` : ''}${c.est ? ` | Estimate ${peso(c.est)}` : ''}${c.inspect ? ' | Inspection required' : ''}${c.sched?.date ? ` | Inspection: ${esc(schedWhen(c.sched))}` : ''}</p>
 ${me.role === 'Customer' && c.stage === 4 ? `<p>Settlement offer: <b>${peso(c.settle)}</b> ${c.method}</p><button class="btn gold" onclick="adv('${c.id}')">Accept offer</button>` : ''}
-${me.role === 'Claims Officer' && c.stage !== 4 && c.stage < 6 ? `<button class="btn" onclick="adv('${c.id}')">Move to: ${STAGES[c.stage + 1]}</button>` : ''}</div>`;
+${me.role === 'Claims Officer' && c.stage !== 4 && c.stage < 6 ? `<button class="btn" ${needDate(c) ? 'disabled' : ''} onclick="adv('${c.id}')">Move to: ${STAGES[c.stage + 1]}</button>${needDate(c) ? '<span class="muted">Confirm an inspection date on the calendar below first.</span>' : ''}` : ''}
+${schedPanel(c)}</div>`;
 }
 
 function fileClaim() {
@@ -66,6 +70,7 @@ function fileClaim() {
 
 function adv(id) {
   const c = db.claims.find((x) => x.id === id);
+  if (needDate(c)) return toast('Confirm an inspection date on the calendar first.');
   if (c.stage === 1) {
     const s = prompt(
       'Select repair shop:\n' +
@@ -89,7 +94,11 @@ function adv(id) {
   c.hist[c.stage] = now();
   c.t = now();
   log(`Claim ${id} to ${STAGES[c.stage]}`);
-  notify(c.owner, `Claim ${id} is now: ${STAGES[c.stage]}.`);
+  notify(
+    c.owner,
+    `Claim ${id} is now: ${STAGES[c.stage]}.` +
+      (c.stage === 2 && c.sched?.date ? ` Inspection: ${schedWhen(c.sched)}.` : ''),
+  );
   save();
   draw();
 }

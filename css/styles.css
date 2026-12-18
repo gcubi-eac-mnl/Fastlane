@@ -665,3 +665,105 @@ footer.site p {
   padding: 0.2rem 0;
   background: none;
 }
+
+/* inspection calendar (js/views/schedule.js) */
+.sched {
+  border-top: 1px solid #e2e7ef;
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  max-width: 340px;
+}
+.cal-head b {
+  font:
+    700 1rem Archivo,
+    sans-serif;
+}
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  max-width: 340px;
+  margin: 0.4rem 0;
+}
+.cal .wd {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: center;
+  color: #5a6578;
+  padding: 0.2rem 0;
+}
+.cal-d {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #9aa6b8;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.cal-d:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: #aab3c2;
+  cursor: not-allowed;
+}
+.cal-d.mine {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.cal-d.theirs::after,
+.cal-dot {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.cal-d.both {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.cal-d.both::after {
+  background: #fff;
+}
+.cal-d.conf {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.cal-key {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: #5a6578;
+}
+.cal-key i {
+  display: inline-block;
+  position: relative;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid #9aa6b8;
+  border-radius: 3px;
+  vertical-align: -2px;
+  margin-right: 0.3rem;
+}
+.cal-key .cal-dot {
+  right: 1px;
+  top: 1px;
+  width: 5px;
+  height: 5px;
+}
