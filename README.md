@@ -64,7 +64,7 @@ Not protected (prototype limits):
 - Use fictitious data only, and never reuse a real password.
 
 ## Inspection scheduling
-When a claim is **Acknowledged**, the customer and the assigned claims officer each open the claim and tap the days they are free on a calendar (tomorrow up to 60 days ahead), then press **Save my days**. Days both picked turn green. The officer chooses one shared day and a time and presses **Confirm inspection**; the customer is notified. The claim can only move to **Inspection Scheduled** once a date is confirmed, and the officer can **Reschedule** to another shared day until the inspection is done. An officer cannot confirm two claims at the same day and time. Days and times are set at the top of `js/views/schedule.js`.
+When a claim is **Acknowledged**, the customer and the assigned claims officer each open the claim and tap the days they are free on a calendar (tomorrow up to 60 days ahead), then press **Save my days**. Days both picked turn green. The officer chooses one shared day and a time and presses **Confirm inspection**; the customer is notified. The claim can only move to **Inspection Scheduled** once a date is confirmed, and either the officer or the customer can **Reschedule** to another shared day until the inspection is done (the other person is notified). The first date is always confirmed by the officer. An officer cannot confirm two claims at the same day and time. Days and times are set at the top of `js/views/schedule.js`.
 
 ## Underwriter queue
 The queue shows every application that is New, Exception, On Hold or Resubmitted, with a count per status. Resubmitted applications always come first. The rest are ordered **Newest first** (default) or **Oldest first** using the Order menu. It shows 25 per page.
