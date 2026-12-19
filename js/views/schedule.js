@@ -127,11 +127,13 @@ function schedPanel(c) {
     : '';
   const intro = officer
     ? 'Tap the days you can do the inspection, then press Save. Days the customer also picked turn green.'
-    : 'Tap the days you can bring the vehicle for inspection, then press Save. Your claims officer will confirm one day you both picked.';
+    : s.date
+      ? 'Need a different day? Tap the days you can do, press Save, then pick a shared day below to reschedule. Your claims officer is notified.'
+      : 'Tap the days you can bring the vehicle for inspection, then press Save. Your claims officer will confirm one day you both picked.';
   return `<div class="sched"><h3>${s.date ? 'Change the inspection date' : 'Pick inspection dates'}</h3>${banner}<p class="muted">${intro}</p>
 ${calMonth(c)}
 <div><button class="btn gold sm" ${dirty ? '' : 'disabled'} onclick="schedSave('${c.id}')">Save my days</button>${dirty ? `<button class="btn line sm" onclick="schedDiscard('${c.id}')">Discard changes</button><span class="muted">You have unsaved changes.</span>` : ''}</div>
-${officer ? schedConfirmBlock(c, dirty) : schedStatusLine(c)}</div>`;
+${officer || s.date ? schedConfirmBlock(c, dirty) : schedStatusLine(c)}</div>`;
 }
 
 /* Customer: what is still needed */
@@ -147,16 +149,21 @@ function schedStatusLine(c) {
     : '<p class="muted">No shared days yet. Add more days so your officer can find a match.</p>';
 }
 
-/* Officer: choose one of the shared days and a time */
+/* Choose one of the shared days and a time. The officer can always do this; the customer can once a date is
+   confirmed (to reschedule). */
 function schedConfirmBlock(c, dirty) {
-  if (dirty) return '<p class="muted">Save your days to see which days you share with the customer.</p>';
-  if (!schedSaved(c, 'cust').length) return '<p class="muted">Waiting for the customer to pick days.</p>';
-  if (!schedSaved(c, 'off').length) return '<p class="muted">Pick and save your own free days to see shared days.</p>';
+  const officer = schedSide() === 'off',
+    them = officer ? 'the customer' : esc(c.officer),
+    mine = schedSide(),
+    other = officer ? 'cust' : 'off';
+  if (dirty) return '<p class="muted">Save your days to see which days you share with ' + them + '.</p>';
+  if (!schedSaved(c, other).length) return `<p class="muted">Waiting for ${them} to pick days.</p>`;
+  if (!schedSaved(c, mine).length) return '<p class="muted">Pick and save your own free days to see shared days.</p>';
   const sh = schedShared(c);
   if (!sh.length)
-    return '<p class="muted">No shared days yet. Add more days, or ask the customer to add more.</p>';
+    return `<p class="muted">No shared days yet. Add more days, or ask ${them} to add more.</p>`;
   const ch = schedChoice(c, sh);
-  return `<h4 style="margin:.8rem 0 .2rem">Confirm the inspection</h4><div class="row">
+  return `<h4 style="margin:.8rem 0 .2rem">${c.sched?.date ? 'Reschedule the inspection' : 'Confirm the inspection'}</h4><div class="row">
 <div><label for="sd${c.id}">Shared day</label><select id="sd${c.id}" style="width:auto" onchange="schedPick('${c.id}','d',this.value)">${sh.map((d) => `<option value="${d}" ${d === ch.d ? 'selected' : ''}>${esc(dayLabel(d))}</option>`).join('')}</select></div>
 <div><label for="st${c.id}">Time</label><select id="st${c.id}" style="width:auto" onchange="schedPick('${c.id}','t',this.value)">${SCHED_TIMES.map((t) => `<option value="${t}" ${t === ch.t ? 'selected' : ''}>${timeLabel(t)}</option>`).join('')}</select></div>
 <button class="btn gold" onclick="schedConfirm('${c.id}')">${c.sched?.date ? 'Reschedule' : 'Confirm inspection'}</button></div>`;
@@ -218,23 +225,32 @@ function schedPick(id, k, v) {
 
 function schedConfirm(id) {
   const c = schedClaim(id);
-  if (!c || me.role !== 'Claims Officer') return;
+  if (!c) return;
+  const officer = me.role === 'Claims Officer';
+  if (!officer && !c.sched?.date) return; /* the customer can reschedule, but the officer confirms the first date */
   const sh = schedShared(c);
   if (!sh.length) return toast('There is no shared day to confirm.');
   const { d, t } = schedChoice(c, sh),
     first = !c.sched.date;
+  if (!first && c.sched.date === d && c.sched.time === t) return toast('That is already the inspection time.');
   const clash = db.claims.find(
-    (x) => x.id !== id && x.officer === me.name && x.stage <= 2 && x.sched?.date === d && x.sched?.time === t,
+    (x) => x.id !== id && x.officer === c.officer && x.stage <= 2 && x.sched?.date === d && x.sched?.time === t,
   );
   if (clash)
-    return toast(`You already have an inspection (${clash.id}) at that time. Pick another time.`);
+    return toast(
+      officer
+        ? `You already have an inspection (${clash.id}) at that time. Pick another time.`
+        : 'That time is already taken. Pick another time.',
+    );
   Object.assign(c.sched, { date: d, time: t, by: me.name, at: now() });
   log(`${first ? 'Confirmed' : 'Rescheduled'} inspection on ${id}: ${d} ${t}`);
-  notify(
-    c.owner,
-    `Inspection for claim ${id} is ${first ? 'scheduled' : 'rescheduled'} for ${schedWhen(c.sched)}.`,
-  );
+  const to = officer ? c.owner : db.users.find((u) => u.name === c.officer)?.email;
+  if (to)
+    notify(
+      to,
+      `Inspection for claim ${id} is ${first ? 'scheduled' : 'rescheduled' + (officer ? '' : ' by the customer')} for ${schedWhen(c.sched)}.`,
+    );
   save();
-  toast(first ? 'Inspection confirmed. The customer was notified.' : 'Inspection rescheduled.');
+  toast(first ? 'Inspection confirmed. The customer was notified.' : 'Inspection rescheduled. The other person was notified.');
   draw();
 }
